@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NUCORE TECHNOLOGIES — RTX 5070 Ti PROMETHEUS VIEWER</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#fff;overflow:hidden;font-family:'Courier New',monospace;color:#1a1a1a}
+canvas{display:block;position:fixed;top:0;left:0}
+#ui{position:fixed;top:0;left:0;right:0;bottom:0;pointer-events:none;z-index:10}
+#topbar{position:absolute;top:0;left:0;right:0;height:52px;background:rgba(255,255,255,0.93);border-bottom:1px solid #e0e0e0;display:flex;align-items:center;padding:0 20px;pointer-events:all;backdrop-filter:blur(12px)}
+.logo{font-size:13px;font-weight:800;letter-spacing:3px;color:#111}.logo span{color:#76b900}
+.divider{width:1px;height:24px;background:#ddd;margin:0 16px}
+.product-name{font-size:10px;letter-spacing:2px;color:#777}
+.telemetry{margin-left:auto;display:flex;gap:28px}
+.titem{text-align:right}
+.tlabel{font-size:8px;letter-spacing:1.5px;color:#aaa;text-transform:uppercase}
+.tval{font-size:13px;font-weight:700;color:#111;font-variant-numeric:tabular-nums}
+.tval.hot{color:#e64}
+#sidebar-left{position:absolute;top:52px;left:0;width:196px;bottom:64px;background:rgba(255,255,255,0.93);border-right:1px solid #e8e8e8;pointer-events:all;backdrop-filter:blur(12px);overflow-y:auto;padding:10px 0}
+.stitle{font-size:8px;letter-spacing:2px;color:#bbb;padding:12px 16px 6px;text-transform:uppercase}
+.citem{padding:7px 16px 7px 18px;font-size:11px;letter-spacing:0.3px;cursor:pointer;border-left:2px solid transparent;transition:all .15s;color:#444;white-space:nowrap}
+.citem:hover{background:rgba(118,185,0,.08);border-left-color:#76b900;color:#111}
+.citem.active{background:rgba(118,185,0,.12);border-left-color:#76b900;font-weight:700;color:#111}
+#sidebar-right{position:absolute;top:52px;right:0;width:224px;bottom:64px;background:rgba(255,255,255,0.93);border-left:1px solid #e8e8e8;pointer-events:all;backdrop-filter:blur(12px);padding:16px;display:none}
+#sidebar-right.vis{display:block}
+.sname{font-size:13px;font-weight:800;letter-spacing:.5px;margin-bottom:3px;color:#111}
+.smodel{font-size:9px;color:#aaa;letter-spacing:1px;margin-bottom:14px}
+.srow{margin-bottom:9px}
+.skey{font-size:8px;letter-spacing:1px;color:#aaa;text-transform:uppercase}
+.sval{font-size:12px;color:#111;font-weight:600}
+.nbadge{margin-top:14px;padding:10px;background:rgba(118,185,0,.08);border:1px solid rgba(118,185,0,.25);border-radius:2px}
+.nbadge-t{font-size:8px;letter-spacing:1.5px;color:#76b900;margin-bottom:5px;text-transform:uppercase}
+.nbadge-b{font-size:10px;color:#555;line-height:1.55}
+#bottombar{position:absolute;bottom:0;left:0;right:0;height:64px;background:rgba(255,255,255,0.93);border-top:1px solid #e8e8e8;display:flex;align-items:center;padding:0 16px;gap:6px;pointer-events:all;backdrop-filter:blur(12px)}
+.cbtn{padding:8px 13px;font-size:9px;letter-spacing:1.5px;font-family:'Courier New',monospace;cursor:pointer;border:1px solid #ddd;background:#fff;color:#555;transition:all .15s;font-weight:700;text-transform:uppercase;white-space:nowrap}
+.cbtn:hover{border-color:#76b900;color:#76b900;background:rgba(118,185,0,.05)}
+.cbtn.active{border-color:#76b900;background:#76b900;color:#fff}
+#status{margin-left:auto;font-size:9px;color:#aaa;letter-spacing:1px}
+#tip{position:fixed;padding:5px 10px;background:rgba(0,0,0,0.82);color:#fff;font-size:11px;letter-spacing:.3px;pointer-events:none;display:none;z-index:200;border-left:2px solid #76b900;font-family:'Courier New',monospace}
+#therm-leg{position:absolute;right:234px;bottom:74px;display:none;background:rgba(255,255,255,.93);border:1px solid #e0e0e0;padding:12px;pointer-events:none}
+#therm-leg.vis{display:block}
+.thbar{width:130px;height:10px;margin:6px 0;background:linear-gradient(to right,#0055ff,#00bb44,#ffcc00,#ff2200);border-radius:1px}
+.thlabs{display:flex;justify-content:space-between;font-size:8px;color:#888}
+</style>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+<div id="ui">
+  <div id="topbar">
+    <div class="logo">NUCORE<span>·</span>TECHNOLOGIES</div>
+    <div class="divider"></div>
+    <div class="product-name">PROMETHEUS GPU VIEWER // RTX 5070 Ti FOUNDERS EDITION</div>
+    <div class="telemetry">
+      <div class="titem"><div class="tlabel">GPU TEMP</div><div class="tval hot" id="t0">72°C</div></div>
+      <div class="titem"><div class="tlabel">CORE CLK</div><div class="tval" id="t1">2610 MHz</div></div>
+      <div class="titem"><div class="tlabel">POWER</div><div class="tval" id="t2">218 W</div></div>
+      <div class="titem"><div class="tlabel">VRAM USED</div><div class="tval" id="t3">8.4 GB</div></div>
+      <div class="titem"><div class="tlabel">FAN RPM</div><div class="tval" id="t4">1840</div></div>
+    </div>
+  </div>
+  <div id="sidebar-left">
+    <div class="stitle">COOLING ASSEMBLY</div>
+    <div class="citem" data-c="shroud">Shroud Assembly</div>
+    <div class="citem" data-c="fan1">Fan 1 — 140mm Axial</div>
+    <div class="citem" data-c="fan2">Fan 2 — 140mm Axial</div>
+    <div class="citem" data-c="fan3">Fan 3 — 100mm Axial</div>
+    <div class="citem" data-c="backplate">Backplate</div>
+    <div class="stitle">PCB ASSEMBLY</div>
+    <div class="citem" data-c="die">GPU Die (GB203)</div>
+    <div class="citem" data-c="vram">GDDR7 VRAM — 16GB</div>
+    <div class="citem" data-c="vrm">VRM — 20+2 Phase</div>
+    <div class="citem" data-c="pcb">PCB Substrate</div>
+    <div class="citem" data-c="pcie">PCIe 5.0 x16 Connector</div>
+    <div class="citem" data-c="pwr">12VHPWR Connector</div>
+    <div class="stitle">I/O PORTS</div>
+    <div class="citem" data-c="io">I/O Bracket</div>
+    <div class="citem" data-c="dp">DisplayPort 2.1a ×3</div>
+    <div class="citem" data-c="hdmi">HDMI 2.1b ×1</div>
+  </div>
+  <div id="sidebar-right">
+    <div class="sname" id="sname">SELECT A COMPONENT</div>
+    <div class="smodel" id="smodel">—</div>
+    <div id="slist"></div>
+    <div class="nbadge" id="nbadge" style="display:none">
+      <div class="nbadge-t">NUCORE MODIFICATION</div>
+      <div class="nbadge-b" id="ntext"></div>
+    </div>
+  </div>
+  <div id="bottombar">
+    <button class="cbtn" id="brot">⟳ AUTO-ROTATE</button>
+    <button class="cbtn" id="bdis">⊞ DISASSEMBLE</button>
+    <button class="cbtn" id="bexp">⊕ EXPLODE</button>
+    <button class="cbtn" id="bxr">◈ X-RAY</button>
+    <button class="cbtn" id="bwf">⬡ WIREFRAME</button>
+    <button class="cbtn" id="bth">▲ THERMAL</button>
+    <div id="status">DRAG TO ROTATE · SCROLL TO ZOOM · CLICK TO INSPECT</div>
+  </div>
+  <div id="therm-leg">
+    <div style="font-size:8px;letter-spacing:1px;color:#888;margin-bottom:2px">THERMAL MAP — ESTIMATED</div>
+    <div class="thbar"></div>
+    <div class="thlabs"><span>20°C</span><span>50°C</span><span>80°C</span><span>110°C</span></div>
+  </div>
+</div>
+<div id="tip"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+// ─── RENDERER ───────────────────────────────────────────────────────────────
+const canvas = document.getElementById('canvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.3;
+renderer.setClearColor(0xffffff, 1);
+
+// ─── SCENE / CAMERA ─────────────────────────────────────────────────────────
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xffffff);
+
+// Subtle grid on ground
+const grid = new THREE.GridHelper(24, 48, 0xf0f0f0, 0xf5f5f5);
+grid.position.y = -1.8;
+scene.add(grid);
+
+// Soft shadow plane
+const shadowGeo = new THREE.PlaneGeometry(12, 12);
+const shadowMat = new THREE.ShadowMaterial({ opacity: 0.08 });
+const shadowPlane = new THREE.Mesh(shadowGeo, shadowMat);
+shadowPlane.rotation.x = -Math.PI / 2;
+shadowPlane.position.y = -1.79;
+shadowPlane.receiveShadow = true;
+scene.add(shadowPlane);
+
+const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.01, 100);
+camera.position.set(5.5, 3.2, 5.5);
+camera.lookAt(0, 0, 0);
+
+const controls = new THREE.OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.minDistance = 2.5;
+controls.maxDistance = 14;
+controls.target.set(0, 0.2, 0);
+
+// ─── LIGHTING ────────────────────────────────────────────────────────────────
+scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+
+const keyLight = new THREE.DirectionalLight(0xfff8f0, 2.2);
+keyLight.position.set(6, 9, 5);
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.set(2048, 2048);
+keyLight.shadow.camera.near = 0.5;
+keyLight.shadow.camera.far = 30;
+keyLight.shadow.camera.left = -8;
+keyLight.shadow.camera.right = 8;
+keyLight.shadow.camera.top = 8;
+keyLight.shadow.camera.bottom = -8;
+scene.add(keyLight);
+
+const fillLight = new THREE.DirectionalLight(0xe8f4ff, 0.9);
+fillLight.position.set(-6, 2, -4);
+scene.add(fillLight);
+
+const rimLight = new THREE.DirectionalLight(0xffffff, 1.4);
+rimLight.position.set(1, 4, -7);
+scene.add(rimLight);
+
+const bottomLight = new THREE.DirectionalLight(0xf0f0ff, 0.3);
+bottomLight.position.set(0, -6, 0);
+scene.add(bottomLight);
+
+const greenPt = new THREE.PointLight(0x76b900, 0.6, 10);
+greenPt.position.set(-4, 0.5, 3);
+scene.add(greenPt);
+
+// ─── MATERIALS ───────────────────────────────────────────────────────────────
+const M = {
+  shroud:   new THREE.MeshPhysicalMaterial({ color: 0x2b2c2f, metalness: 0.88, roughness: 0.22, envMapIntensity: 1.1 }),
+  shroudDk: new THREE.MeshPhysicalMaterial({ color: 0x18191c, metalness: 0.75, roughness: 0.38 }),
+  gold:     new THREE.MeshPhysicalMaterial({ color: 0xc9a84c, metalness: 0.96, roughness: 0.10, envMapIntensity: 1.6 }),
+  blade:    new THREE.MeshPhysicalMaterial({ color: 0x1b1c1f, metalness: 0.92, roughness: 0.13, envMapIntensity: 1.3 }),
+  hub:      new THREE.MeshPhysicalMaterial({ color: 0x2a2b2e, metalness: 0.82, roughness: 0.20 }),
+  pcb:      new THREE.MeshStandardMaterial({ color: 0x1b4122, metalness: 0.05, roughness: 0.82 }),
+  die:      new THREE.MeshPhysicalMaterial({ color: 0x787878, metalness: 0.82, roughness: 0.22 }),
+  dieLid:   new THREE.MeshPhysicalMaterial({ color: 0x8c8c8c, metalness: 0.88, roughness: 0.18 }),
+  vram:     new THREE.MeshStandardMaterial({ color: 0x101214, metalness: 0.38, roughness: 0.48 }),
+  inductor: new THREE.MeshStandardMaterial({ color: 0x090a0b, metalness: 0.28, roughness: 0.72 }),
+  pcie:     new THREE.MeshPhysicalMaterial({ color: 0xd4af37, metalness: 0.88, roughness: 0.18 }),
+  plastic:  new THREE.MeshStandardMaterial({ color: 0x1f1f1f, roughness: 0.72, metalness: 0.08 }),
+  backpl:   new THREE.MeshPhysicalMaterial({ color: 0x242527, metalness: 0.92, roughness: 0.18 }),
+  ioPort:   new THREE.MeshStandardMaterial({ color: 0x060607, roughness: 0.85, metalness: 0.05 }),
+  copper:   new THREE.MeshPhysicalMaterial({ color: 0xb87333, metalness: 0.92, roughness: 0.18 }),
+  smd:      new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.75 }),
+  cap:      new THREE.MeshStandardMaterial({ color: 0x2a2200, roughness: 0.82 }),
+};
+
+// ─── GPU GROUPS ──────────────────────────────────────────────────────────────
+const gpuGroup    = new THREE.Group();
+const shroudGroup = new THREE.Group();
+const pcbGroup    = new THREE.Group();
+gpuGroup.add(shroudGroup, pcbGroup);
+scene.add(gpuGroup);
+
+// Tilt for hero display angle
+gpuGroup.rotation.x = -0.18;
+gpuGroup.rotation.y = 0.25;
+
+// ─── INTERACTABLES ───────────────────────────────────────────────────────────
+const interactables = [];
+const compMesh = {};
+
+function reg(mesh, name, key) {
+  interactables.push({ mesh, name, key });
+  if (key && !compMesh[key]) compMesh[key] = mesh;
+}
+
+// ─── BUILD PCB ───────────────────────────────────────────────────────────────
+function buildPCB() {
+  // Board
+  const board = new THREE.Mesh(new THREE.BoxGeometry(3.9, 0.055, 1.55), M.pcb);
+  board.receiveShadow = true;
+  pcbGroup.add(board);
+  reg(board, 'PCB Substrate', 'pcb');
+
+  // GPU die — center-left
+  const die = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.07, 0.58), M.die);
+  die.position.set(-0.45, 0.062, 0.02);
+  die.castShadow = true;
+  pcbGroup.add(die);
+  reg(die, 'GPU Die (GB203)', 'die');
+
+  // IHS lid
+  const lid = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.022, 0.54), M.dieLid);
+  lid.position.set(-0.45, 0.097, 0.02);
+  pcbGroup.add(lid);
+
+  // Die substrate ring
+  const sub = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.03, 0.65), new THREE.MeshStandardMaterial({ color: 0x4a3820, roughness: 0.6, metalness: 0.2 }));
+  sub.position.set(-0.45, 0.042, 0.02);
+  pcbGroup.add(sub);
+
+  // VRAM chips — 12 total arranged around die
+  const vramGeo = new THREE.BoxGeometry(0.135, 0.042, 0.135);
+  const vramPositions = [
+    // Left bank (6 chips, 2 columns × 3 rows)
+    [-0.98, 0, -0.22], [-0.98, 0, 0.02], [-0.98, 0, 0.26],
+    [-0.75, 0, -0.22], [-0.75, 0, 0.02], [-0.75, 0, 0.26],
+    // Right bank (6 chips)
+    [-0.18, 0, -0.22], [-0.18, 0, 0.02], [-0.18, 0, 0.26],
+    [ 0.06, 0, -0.22], [ 0.06, 0, 0.02], [ 0.06, 0, 0.26],
+  ];
+  const vramGrp = new THREE.Group();
+  vramPositions.forEach(p => {
+    const v = new THREE.Mesh(vramGeo, M.vram.clone());
+    v.position.set(p[0], 0.048, p[2]);
+    v.castShadow = true;
+    vramGrp.add(v);
+    reg(v, 'GDDR7 VRAM — 16GB', 'vram');
+  });
+  pcbGroup.add(vramGrp);
+  compMesh['vram'] = vramGrp;
+
+  // VRM inductors right side
+  const indGeo = new THREE.BoxGeometry(0.115, 0.095, 0.115);
+  const vrmGrp = new THREE.Group();
+  for (let i = 0; i < 9; i++) {
+    const ind = new THREE.Mesh(indGeo, M.inductor.clone());
+    ind.position.set(0.82, 0.08, -0.58 + i * 0.155);
+    ind.castShadow = true;
+    vrmGrp.add(ind);
+    reg(ind, 'VRM Inductor Phase ' + (i + 1), 'vrm');
+  }
+  // MOSFET row
+  const mGeo = new THREE.BoxGeometry(0.075, 0.048, 0.075);
+  for (let i = 0; i < 9; i++) {
+    const mf = new THREE.Mesh(mGeo, new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.62 }));
+    mf.position.set(0.97, 0.048, -0.58 + i * 0.155);
+    vrmGrp.add(mf);
+  }
+  // Second phase bank
+  for (let i = 0; i < 5; i++) {
+    const ind2 = new THREE.Mesh(indGeo, M.inductor.clone());
+    ind2.position.set(1.14, 0.08, -0.45 + i * 0.155);
+    vrmGrp.add(ind2);
+    reg(ind2, 'VRM Phase ' + (i + 10), 'vrm');
+  }
+  pcbGroup.add(vrmGrp);
+  compMesh['vrm'] = vrmGrp;
+
+  // Electrolytic capacitors
+  const capGeo = new THREE.CylinderGeometry(0.038, 0.038, 0.095, 10);
+  for (let i = 0; i < 7; i++) {
+    const c = new THREE.Mesh(capGeo, M.cap.clone());
+    c.position.set(1.35, 0.075, -0.52 + i * 0.155);
+    pcbGroup.add(c);
+  }
+
+  // PCIe x16 connector along bottom edge
+  const pcieBody = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.1, 0.095), M.plastic);
+  pcieBody.position.set(-0.15, 0.0, 0.8);
+  pcbGroup.add(pcieBody);
+  reg(pcieBody, 'PCIe 5.0 x16 Connector', 'pcie');
+  compMesh['pcie'] = pcieBody;
+
+  // PCIe gold fingers
+  const fGeo = new THREE.BoxGeometry(0.018, 0.075, 0.065);
+  for (let i = 0; i < 34; i++) {
+    const f = new THREE.Mesh(fGeo, M.pcie.clone());
+    f.position.set(-1.2 + i * 0.074, 0.0, 0.8);
+    pcbGroup.add(f);
+  }
+
+  // 12VHPWR connector (top right)
+  const pwrConn = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.15, 0.13), M.plastic);
+  pwrConn.position.set(1.35, 0.1, -0.62);
+  pcbGroup.add(pwrConn);
+  reg(pwrConn, '12VHPWR Power Connector', 'pwr');
+  compMesh['pwr'] = pwrConn;
+
+  // 8-pin detail on pwr
+  for (let i = 0; i < 2; i++) {
+    for (let j = 0; j < 4; j++) {
+      const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.06, 6), M.copper.clone());
+      pin.position.set(1.28 + i * 0.07, 0.18, -0.65 + j * 0.044);
+      pcbGroup.add(pin);
+    }
+  }
+
+  // SLI/NVLink connector top left
+  const sli = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.07, 0.055), M.pcie);
+  sli.position.set(-1.72, 0.06, -0.66);
+  pcbGroup.add(sli);
+
+  // SMD components (resistors/caps scattered)
+  const smdG = new THREE.BoxGeometry(0.038, 0.018, 0.022);
+  for (let i = 0; i < 55; i++) {
+    const smd = new THREE.Mesh(smdG, M.smd.clone());
+    smd.position.set((Math.random() - 0.5) * 3.4, 0.036, (Math.random() - 0.5) * 1.3);
+    smd.rotation.y = Math.random() * Math.PI;
+    pcbGroup.add(smd);
+  }
+
+  // Mounting holes (copper barrels)
+  const mhGeo = new THREE.CylinderGeometry(0.038, 0.038, 0.06, 10);
+  [[-1.75, 0, -0.62], [1.55, 0, -0.62], [-1.75, 0, 0.62], [1.55, 0, 0.62]].forEach(p => {
+    const mh = new THREE.Mesh(mhGeo, M.copper.clone());
+    mh.position.set(p[0], p[1], p[2]);
+    pcbGroup.add(mh);
+  });
+
+  // Solder mask color strips (trace highlights)
+  const traceGeo = new THREE.BoxGeometry(3.5, 0.002, 0.008);
+  [0.3, 0.6, -0.3, -0.5].forEach(z => {
+    const tr = new THREE.Mesh(traceGeo, new THREE.MeshStandardMaterial({ color: 0x103010, roughness: 0.9 }));
+    tr.position.set(0, 0.029, z);
+    pcbGroup.add(tr);
+  });
+}
+
+// ─── BUILD FAN ───────────────────────────────────────────────────────────────
+function buildFan(radius, blades, x, isSmall) {
+  const g = new THREE.Group();
+  g.position.set(x, 0.265, 0);
+
+  // Outer housing ring
+  const housingRing = new THREE.Mesh(
+    new THREE.TorusGeometry(radius + 0.015, 0.032, 8, 36),
+    M.gold.clone()
+  );
+  housingRing.rotation.x = Math.PI / 2;
+  g.add(housingRing);
+
+  // Inner shroud cylinder (dark)
+  const innerCyl = new THREE.Mesh(
+    new THREE.CylinderGeometry(radius + 0.015, radius + 0.015, 0.18, 36, 1, true),
+    M.shroud.clone()
+  );
+  g.add(innerCyl);
+
+  // Second accent ring
+  const ring2 = new THREE.Mesh(
+    new THREE.TorusGeometry(radius + 0.045, 0.012, 6, 36),
+    M.gold.clone()
+  );
+  ring2.rotation.x = Math.PI / 2;
+  ring2.position.y = -0.04;
+  g.add(ring2);
+
+  // Hub
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.09, 18), M.hub.clone());
+  g.add(hub);
+
+  // Hub cap
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.04, 18), M.gold.clone());
+  cap.position.y = 0.065;
+  g.add(cap);
+
+  // Blades
+  const bladeSpin = new THREE.Group();
+  for (let i = 0; i < blades; i++) {
+    const ang = (i / blades) * Math.PI * 2;
+    const bLen = radius * 0.86;
+    const bGeo = new THREE.BoxGeometry(bLen * 0.32, 0.022, bLen * 0.68);
+    const blade = new THREE.Mesh(bGeo, M.blade.clone());
+    blade.position.set(Math.cos(ang) * (bLen * 0.44), 0.018, Math.sin(ang) * (bLen * 0.44));
+    blade.rotation.y = -ang + 0.32;
+    blade.rotation.x = 0.38;
+    blade.rotation.z = 0.08;
+    blade.castShadow = true;
+    bladeSpin.add(blade);
+  }
+  g.add(bladeSpin);
+  g.userData.bladeSpin = bladeSpin;
+
+  return g;
+}
+
+// ─── BUILD SHROUD ────────────────────────────────────────────────────────────
+function buildShroud() {
+  // Main body
+  const body = new THREE.Mesh(new THREE.BoxGeometry(4.05, 0.42, 1.62), M.shroud.clone());
+  body.castShadow = true;
+  body.receiveShadow = true;
+  shroudGroup.add(body);
+  reg(body, 'Shroud Assembly', 'shroud');
+  compMesh['shroud'] = body;
+
+  // Top chamfer strip
+  const champ = new THREE.Mesh(new THREE.BoxGeometry(4.05, 0.09, 0.12), M.shroudDk.clone());
+  champ.position.set(0, 0.255, -0.75);
+  shroudGroup.add(champ);
+
+  // Vertical dividers between fan sections
+  [-0.72, 0.72].forEach(x => {
+    const vd = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.42, 1.62), M.shroudDk.clone());
+    vd.position.x = x;
+    shroudGroup.add(vd);
+  });
+
+  // Horizontal center bar
+  const hbar = new THREE.Mesh(new THREE.BoxGeometry(4.05, 0.038, 0.038), M.shroudDk.clone());
+  hbar.position.y = 0.2;
+  shroudGroup.add(hbar);
+
+  // Diagonal X bars per fan section
+  const sectionCenters = [-1.385, 0, 1.38];
+  sectionCenters.forEach(cx => {
+    const diagLen = cx === 0 ? 1.44 : 1.44;
+    [-0.28, 0.28].forEach(zOff => {
+      const dg = new THREE.Mesh(new THREE.BoxGeometry(diagLen, 0.030, 0.030), M.shroudDk.clone());
+      dg.position.set(cx, 0.21, zOff);
+      dg.rotation.y = Math.PI * (zOff < 0 ? 0.22 : -0.22);
+      shroudGroup.add(dg);
+    });
+  });
+
+  // Hex inset panels (decorative recesses)
+  const hexGeo = new THREE.BoxGeometry(0.28, 0.018, 0.22);
+  [[-1.9, 0.21, -0.52], [-0.45, 0.21, -0.52], [0.95, 0.21, -0.52]].forEach(p => {
+    const hx = new THREE.Mesh(hexGeo, M.shroudDk.clone());
+    hx.position.set(p[0], p[1], p[2]);
+    shroudGroup.add(hx);
+  });
+
+  // Fan opening circles (dark recesses simulating holes)
+  const fanConfig = [
+    { x: -1.38, r: 0.52, blades: 9 },
+    { x:  0.0,  r: 0.52, blades: 9 },
+    { x:  1.38, r: 0.37, blades: 7 },
+  ];
+
+  fanConfig.forEach(fc => {
+    // Dark recess
+    const rec = new THREE.Mesh(new THREE.CylinderGeometry(fc.r, fc.r, 0.06, 36), M.shroudDk.clone());
+    rec.position.set(fc.x, 0.23, 0);
+    shroudGroup.add(rec);
+
+    // Outer gold ring
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(fc.r + 0.014, 0.014, 6, 48), M.gold.clone());
+    ring.rotation.x = Math.PI / 2;
+    ring.position.set(fc.x, 0.248, 0);
+    shroudGroup.add(ring);
+  });
+
+  // FANS
+  const fan1 = buildFan(0.50, 9, -1.38, false);
+  const fan2 = buildFan(0.50, 9,  0.00, false);
+  const fan3 = buildFan(0.36, 7,  1.38, true);
+  shroudGroup.add(fan1, fan2, fan3);
+  compMesh['fan1'] = fan1;
+  compMesh['fan2'] = fan2;
+  compMesh['fan3'] = fan3;
+  fan1.children.forEach(c => reg(c, 'Fan 1 — 140mm Axial', 'fan1'));
+  fan2.children.forEach(c => reg(c, 'Fan 2 — 140mm Axial', 'fan2'));
+  fan3.children.forEach(c => reg(c, 'Fan 3 — 100mm Axial', 'fan3'));
+  window._fans = [fan1, fan2, fan3];
+
+  // GEFORCE RTX embossed text (canvas texture)
+  const tc = document.createElement('canvas');
+  tc.width = 512; tc.height = 56;
+  const tx = tc.getContext('2d');
+  tx.clearRect(0, 0, 512, 56);
+  tx.fillStyle = '#c9a84c';
+  tx.font = 'bold 24px "Courier New"';
+  tx.letterSpacing = '6px';
+  tx.textBaseline = 'middle';
+  tx.fillText('GEFORCE RTX', 16, 28);
+  const tTex = new THREE.CanvasTexture(tc);
+  const tMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.28, 0.13),
+    new THREE.MeshBasicMaterial({ map: tTex, transparent: true, alphaTest: 0.05, depthWrite: false })
+  );
+  tMesh.position.set(-1.38, 0.215, -0.82);
+  shroudGroup.add(tMesh);
+
+  // 5070 Ti logo area
+  const nc2 = document.createElement('canvas');
+  nc2.width = 256; nc2.height = 48;
+  const nx2 = nc2.getContext('2d');
+  nx2.clearRect(0, 0, 256, 48);
+  nx2.fillStyle = 'rgba(255,255,255,0.55)';
+  nx2.font = 'bold 20px "Courier New"';
+  nx2.textBaseline = 'middle';
+  nx2.fillText('5070 Ti', 12, 24);
+  const t2Tex = new THREE.CanvasTexture(nc2);
+  const t2Mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.6, 0.11),
+    new THREE.MeshBasicMaterial({ map: t2Tex, transparent: true, alphaTest: 0.05, depthWrite: false })
+  );
+  t2Mesh.position.set(0.82, 0.215, -0.82);
+  shroudGroup.add(t2Mesh);
+
+  // BACKPLATE
+  const bp = new THREE.Mesh(new THREE.BoxGeometry(4.05, 0.038, 1.62), M.backpl.clone());
+  bp.position.y = -0.229;
+  bp.castShadow = true;
+  shroudGroup.add(bp);
+  reg(bp, 'Backplate', 'backplate');
+  compMesh['backplate'] = bp;
+
+  // Backplate ribs
+  for (let i = 0; i < 6; i++) {
+    const rib = new THREE.Mesh(new THREE.BoxGeometry(4.05, 0.012, 0.018), M.shroudDk.clone());
+    rib.position.set(0, -0.214, -0.62 + i * 0.25);
+    shroudGroup.add(rib);
+  }
+
+  // IO BRACKET (left)
+  const ioBr = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.42, 1.62), M.backpl.clone());
+  ioBr.position.x = -2.073;
+  ioBr.castShadow = true;
+  shroudGroup.add(ioBr);
+  reg(ioBr, 'I/O Bracket', 'io');
+  compMesh['io'] = ioBr;
+
+  // Display ports (3× DP + 1× HDMI)
+  const portGeo = new THREE.BoxGeometry(0.115, 0.062, 0.075);
+  const portPositions = [
+    { z: -0.46, name: 'DisplayPort 2.1a', key: 'dp' },
+    { z: -0.22, name: 'DisplayPort 2.1a', key: 'dp' },
+    { z:  0.02, name: 'DisplayPort 2.1a', key: 'dp' },
+    { z:  0.26, name: 'HDMI 2.1b',        key: 'hdmi' },
+  ];
+  portPositions.forEach(p => {
+    const port = new THREE.Mesh(portGeo, M.ioPort.clone());
+    port.position.set(-2.125, 0.0, p.z);
+    shroudGroup.add(port);
+    reg(port, p.name, p.key);
+    if (!compMesh[p.key]) compMesh[p.key] = port;
+  });
+
+  // 12VHPWR slot on shroud top-right
+  const pwrSlot = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.17, 0.16), M.plastic.clone());
+  pwrSlot.position.set(1.58, 0.3, -0.62);
+  shroudGroup.add(pwrSlot);
+
+  // NVLink connector bump on top right
+  const nvl = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.06, 0.08), M.gold.clone());
+  nvl.position.set(1.2, 0.24, -0.82);
+  shroudGroup.add(nvl);
+}
+
+// Build everything
+buildPCB();
+buildShroud();
+
+// Position groups
+shroudGroup.position.set(0, 0.3, 0);
+pcbGroup.position.set(0, 0.0, 0);
+
+// ─── SPEC DATA ───────────────────────────────────────────────────────────────
+const SPECS = {
+  shroud:   { name: 'Shroud Assembly', model: 'Founders Edition v2 — NVIDIA', specs: [['Material','Die-cast Aluminum'],['Fans','2× 140mm + 1× 100mm'],['Bearing','Dual Ball Bearing'],['Form Factor','Dual-slot (2.5-slot equiv.)'],['Finish','Gunmetal PVD + Gold Trim']], nucore: 'Thermal interface replaced with Conductonaut Extreme liquid metal. GPU junction temperature reduced by 9°C at sustained load versus stock TIM.' },
+  fan1:     { name: 'Fan 1 — 140mm Axial', model: 'NV-FE-A140 Radial Fan', specs: [['Diameter','140mm'],['Blade Count','9 blades'],['Max RPM','2200 RPM'],['Airflow','68 CFM'],['Bearing','Dual Ball Bearing']], nucore: 'Fan curve reprogrammed for zero-RPM below 48°C. Acoustic profile optimised for silence-first operation.' },
+  fan2:     { name: 'Fan 2 — 140mm Axial', model: 'NV-FE-A140 Radial Fan', specs: [['Diameter','140mm'],['Blade Count','9 blades'],['Max RPM','2200 RPM'],['Airflow','68 CFM'],['Bearing','Dual Ball Bearing']], nucore: 'Identical to Fan 1. Both fans synchronized to same PWM signal for balanced pressure across the heatsink.' },
+  fan3:     { name: 'Fan 3 — 100mm Axial', model: 'NV-FE-A100 Radial Fan', specs: [['Diameter','100mm'],['Blade Count','7 blades'],['Max RPM','2600 RPM'],['Airflow','34 CFM'],['Coverage','VRM + VRAM exhaust']], nucore: 'Fan 3 independently driven at +15% higher RPM than fans 1/2 to compensate for the smaller VRM heatsink area.' },
+  backplate:{ name: 'Backplate', model: 'NV-FE-5070TI-BPL', specs: [['Material','Anodized Aluminum, 1.5mm'],['Function','PCB protection + passive heat spread'],['Finish','Gunmetal PVD']], nucore: null },
+  die:      { name: 'GPU Die', model: 'NVIDIA GB203-400-A1', specs: [['Architecture','Blackwell (4th gen)'],['CUDA Cores','8,960'],['RT Cores','70 (4th Gen)'],['Tensor Cores','280 (5th Gen)'],['Process','TSMC 4N custom'],['Die Area','378 mm²'],['Transistors','45.9 Billion'],['TDP','285W PL1']], nucore: 'Power limits: PL1 raised to 310W, PL2 to 340W with 5-second burst. Core voltage curve flattened at +0.025V above 2.6GHz. Stable +90 MHz across all shader clocks validated over 72-hour stress cycle.' },
+  vram:     { name: 'GDDR7 VRAM', model: 'Samsung K4ZME008BM-UC18', specs: [['Total Capacity','16 GB'],['Bus Width','256-bit'],['Bandwidth','896 GB/s stock'],['Speed Grade','28 Gbps / pin'],['Chip Count','8 × 2GB GDDR7'],['VDDQ','1.1V nominal']], nucore: 'Memory timings loosened one notch (CAS 14→13) enabling 30.2 Gbps effective — +7.8% bandwidth. All 8 chips validated stable at 85°C Tjmax over 48-hour MATS+ test.' },
+  vrm:      { name: 'VRM Assembly', model: 'Renesas RAA229628 + MPS MP2908', specs: [['GPU Phases','20 + 2 (mem)'],['Total Phases','22'],['Max Current','420A'],['Freq','600 kHz switching'],['Inductors','TDK SPM6530H 2.2µH']], nucore: 'Phase doublers removed; all 20 GPU phases driven independently. 18% improvement in load transient response. LLC resonance compensation applied to suppress voltage droop at peak load.' },
+  pcb:      { name: 'PCB Substrate', model: 'NVIDIA Ref. 1001-3T71F-0D0-100', specs: [['Layers','12-layer HDI'],['Material','Megtron 7 / FR4 hybrid'],['Thickness','1.6mm'],['Cu Weight','2oz outer / 1oz inner'],['Via Type','Microvia (laser-drilled)']], nucore: null },
+  pcie:     { name: 'PCIe 5.0 x16 Connector', model: 'Molex 67491-0000', specs: [['Standard','PCI Express 5.0 x16'],['Bidirectional BW','128 GB/s'],['Lanes','16 differential pairs'],['Encoding','128b/130b']], nucore: null },
+  pwr:      { name: '12VHPWR Connector', model: 'Molex 2172034001', specs: [['Standard','ATX 3.0 / PCIe CEM 5.0'],['Max Power','600W rated'],['Pins','12 + 4 sense'],['Wire Gauge','16 AWG min. per pair']], nucore: 'Retention clip reinforced with 3D-printed PEEK bracket. 600W cable harness included rated to 650W burst.' },
+  io:       { name: 'I/O Bracket', model: 'NV-FE-5070TI-IO', specs: [['Material','Stamped + CNC steel'],['Finish','Black electrocoat'],['Ports','3× DP + 1× HDMI']], nucore: null },
+  dp:       { name: 'DisplayPort 2.1a', model: '—', specs: [['Version','DP 2.1a UHBR20'],['Max Bandwidth','80 Gbps (UHBR20)'],['Max Res.','8K@165Hz HDR10+'],['DSC','Display Stream Compression 1.2a'],['Count','3 ports']], nucore: null },
+  hdmi:     { name: 'HDMI 2.1b', model: '—', specs: [['Version','HDMI 2.1b FRL'],['Max Bandwidth','48 Gbps'],['Max Res.','10K@120Hz / 4K@240Hz'],['Count','1 port']], nucore: null },
+};
+
+// ─── UI SPEC PANEL ───────────────────────────────────────────────────────────
+const specPanel = document.getElementById('sidebar-right');
+const sname = document.getElementById('sname');
+const smodel = document.getElementById('smodel');
+const slist = document.getElementById('slist');
+const nbadge = document.getElementById('nbadge');
+const ntext = document.getElementById('ntext');
+
+function showSpec(key) {
+  const s = SPECS[key];
+  if (!s) return;
+  sname.textContent = s.name;
+  smodel.textContent = s.model || '—';
+  slist.innerHTML = s.specs.map(([k, v]) => `<div class="srow"><div class="skey">${k}</div><div class="sval">${v}</div></div>`).join('');
+  if (s.nucore) { nbadge.style.display = 'block'; ntext.textContent = s.nucore; }
+  else { nbadge.style.display = 'none'; }
+  specPanel.classList.add('vis');
+  document.querySelectorAll('.citem').forEach(el => el.classList.toggle('active', el.dataset.c === key));
+}
+
+document.querySelectorAll('.citem').forEach(el => {
+  el.addEventListener('click', () => showSpec(el.dataset.c));
+});
+
+// ─── RAYCASTING ──────────────────────────────────────────────────────────────
+const raycaster = new THREE.Raycaster();
+const mouse = new THREE.Vector2(-9, -9);
+let hoveredObj = null;
+const emissiveStore = new Map();
+
+function setEmissive(obj, on) {
+  if (!obj) return;
+  const objs = obj.isMesh ? [obj] : [];
+  obj.traverse && obj.traverse(c => { if (c.isMesh) objs.push(c); });
+  objs.forEach(o => {
+    if (!o.material || !('emissive' in o.material)) return;
+    if (on) {
+      if (!emissiveStore.has(o)) emissiveStore.set(o, o.material.emissive.clone());
+      o.material.emissive.set(0x1e1e1e);
+    } else {
+      const orig = emissiveStore.get(o);
+      if (orig) o.material.emissive.copy(orig);
+    }
+  });
+}
+
+const tip = document.getElementById('tip');
+canvas.addEventListener('mousemove', e => {
+  mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+  mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  tip.style.left = (e.clientX + 14) + 'px';
+  tip.style.top = (e.clientY - 6) + 'px';
+});
+
+canvas.addEventListener('click', () => {
+  raycaster.setFromCamera(mouse, camera);
+  const hits = raycaster.intersectObjects(interactables.map(i => i.mesh), true);
+  if (!hits.length) return;
+  const h = hits[0].object;
+  const item = interactables.find(i => {
+    if (i.mesh === h) return true;
+    let found = false;
+    i.mesh.traverse && i.mesh.traverse(c => { if (c === h) found = true; });
+    return found;
+  });
+  if (item) showSpec(item.key);
+});
+
+// ─── ANIMATION STATE ─────────────────────────────────────────────────────────
+let shroudTargetY = 0.3;
+let shroudCurY = 0.3;
+let autoRotate = false;
+let xrayOn = false;
+let wireframeOn = false;
+let thermalOn = false;
+let explodeOn = false;
+let disassembleOn = false;
+
+// Store original material maps for thermal toggle
+const origMats = new Map();
+
+function setThermal(on) {
+  thermalOn = on;
+  const thermalMap = [
+    { key: 'die',   color: 0xff1a00 },
+    { key: 'vram',  color: 0xff6600 },
+    { key: 'vrm',   color: 0xffcc00 },
+    { key: 'shroud',color: 0x0088aa },
+    { key: 'pcb',   color: 0x0044cc },
+    { key: 'pcie',  color: 0x0055bb },
+  ];
+
+  gpuGroup.traverse(child => {
+    if (!child.isMesh || !child.material) return;
+    if (on) {
+      if (!origMats.has(child)) origMats.set(child, child.material);
+    } else {
+      const orig = origMats.get(child);
+      if (orig) { child.material = orig; }
+    }
+  });
+
+  if (on) {
+    thermalMap.forEach(({ key, color }) => {
+      const m = compMesh[key];
+      if (!m) return;
+      const apply = c => {
+        if (c.isMesh) {
+          const tm = new THREE.MeshStandardMaterial({ color, emissive: new THREE.Color(color).multiplyScalar(0.18), roughness: 0.55 });
+          c.material = tm;
+        }
+      };
+      m.isMesh ? apply(m) : m.traverse(apply);
+    });
+  }
+}
+
+function setXray(on) {
+  xrayOn = on;
+  shroudGroup.traverse(child => {
+    if (!child.isMesh || !child.material) return;
+    if (on) {
+      if (!origMats.has(child)) origMats.set(child, child.material);
+      const xm = child.material.clone();
+      xm.transparent = true;
+      xm.opacity = 0.15;
+      child.material = xm;
+    } else {
+      const orig = origMats.get(child);
+      if (orig) child.material = orig;
+    }
+  });
+}
+
+function setWireframe(on) {
+  wireframeOn = on;
+  gpuGroup.traverse(child => {
+    if (child.isMesh && child.material) child.material.wireframe = on;
+  });
+}
+
+// ─── EXPLODE ─────────────────────────────────────────────────────────────────
+const explodeData = [];
+let explodeBuilt = false;
+
+function buildExplodeData() {
+  if (explodeBuilt) return;
+  explodeBuilt = true;
+  // Each PCB child gets a radial explode offset
+  pcbGroup.children.forEach((child, i) => {
+    const wp = new THREE.Vector3();
+    child.getWorldPosition(wp);
+    const dir = wp.clone().normalize();
+    if (dir.length() < 0.01) dir.set(0, -1, 0);
+    explodeData.push({ obj: child, origPos: child.position.clone(), dir, dist: 0.6 + Math.random() * 0.5 });
+  });
+}
+
+let explodeLerp = 0;
+
+// ─── BUTTONS ─────────────────────────────────────────────────────────────────
+function btn(id) { return document.getElementById(id); }
+
+btn('brot').addEventListener('click', () => {
+  autoRotate = !autoRotate;
+  btn('brot').classList.toggle('active', autoRotate);
+});
+
+btn('bdis').addEventListener('click', () => {
+  disassembleOn = !disassembleOn;
+  shroudTargetY = disassembleOn ? 2.2 : 0.3;
+  btn('bdis').classList.toggle('active', disassembleOn);
+  document.getElementById('status').textContent = disassembleOn ? 'PCB EXPOSED — CLICK COMPONENTS TO INSPECT' : 'DRAG TO ROTATE · SCROLL TO ZOOM · CLICK TO INSPECT';
+});
+
+btn('bexp').addEventListener('click', () => {
+  explodeOn = !explodeOn;
+  btn('bexp').classList.toggle('active', explodeOn);
+  if (explodeOn) {
+    buildExplodeData();
+    shroudTargetY = 2.5;
+    disassembleOn = true;
+    btn('bdis').classList.add('active');
+  } else {
+    if (!disassembleOn) shroudTargetY = 0.3;
+  }
+});
+
+btn('bxr').addEventListener('click', () => {
+  setXray(!xrayOn);
+  btn('bxr').classList.toggle('active', xrayOn);
+});
+
+btn('bwf').addEventListener('click', () => {
+  setWireframe(!wireframeOn);
+  btn('bwf').classList.toggle('active', wireframeOn);
+});
+
+btn('bth').addEventListener('click', () => {
+  setThermal(!thermalOn);
+  btn('bth').classList.toggle('active', thermalOn);
+  document.getElementById('therm-leg').classList.toggle('vis', thermalOn);
+});
+
+// ─── TELEMETRY ───────────────────────────────────────────────────────────────
+function updateTelemetry() {
+  document.getElementById('t0').textContent = (68 + Math.random() * 9).toFixed(0) + '°C';
+  document.getElementById('t1').textContent = (2565 + Math.random() * 110).toFixed(0) + ' MHz';
+  document.getElementById('t2').textContent = (208 + Math.random() * 22).toFixed(0) + ' W';
+  document.getElementById('t3').textContent = (7.8 + Math.random() * 1.8).toFixed(1) + ' GB';
+  document.getElementById('t4').textContent = (1780 + Math.random() * 120).toFixed(0);
+}
+setInterval(updateTelemetry, 1400);
+
+// ─── RESIZE ──────────────────────────────────────────────────────────────────
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// ─── RENDER LOOP ─────────────────────────────────────────────────────────────
+const clock = new THREE.Clock();
+let fanAngle = 0;
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = clock.getDelta();
+  const t = clock.getElapsedTime();
+
+  // Auto rotate
+  if (autoRotate) gpuGroup.rotation.y += dt * 0.55;
+
+  // Fan blades spin
+  fanAngle += dt * 6.0;
+  if (window._fans) {
+    window._fans.forEach(f => {
+      if (f.userData.bladeSpin) f.userData.bladeSpin.rotation.y = fanAngle;
+    });
+  }
+
+  // Shroud lerp (disassemble animation)
+  shroudCurY += (shroudTargetY - shroudCurY) * 0.07;
+  shroudGroup.position.y = shroudCurY;
+
+  // Explode lerp
+  if (explodeBuilt && explodeData.length) {
+    const target = explodeOn ? 1 : 0;
+    explodeLerp += (target - explodeLerp) * 0.06;
+    explodeData.forEach(({ obj, origPos, dir, dist }) => {
+      obj.position.copy(origPos).addScaledVector(dir, dist * explodeLerp);
+    });
+  }
+
+  // Gentle float
+  gpuGroup.position.y = Math.sin(t * 0.7) * 0.055;
+
+  // Hover detection
+  raycaster.setFromCamera(mouse, camera);
+  const allMeshes = [];
+  interactables.forEach(i => {
+    if (i.mesh.isMesh) allMeshes.push(i.mesh);
+    else i.mesh.traverse && i.mesh.traverse(c => { if (c.isMesh) allMeshes.push(c); });
+  });
+  const hits = raycaster.intersectObjects(allMeshes, false);
+
+  if (hits.length > 0) {
+    const h = hits[0].object;
+    if (h !== hoveredObj) {
+      setEmissive(hoveredObj, false);
+      hoveredObj = h;
+      setEmissive(hoveredObj, true);
+      const item = interactables.find(i => {
+        if (i.mesh === h) return true;
+        let f = false;
+        i.mesh.traverse && i.mesh.traverse(c => { if (c === h) f = true; });
+        return f;
+      });
+      tip.style.display = 'block';
+      tip.textContent = item ? item.name : h.name || '—';
+    }
+    canvas.style.cursor = 'pointer';
+  } else {
+    if (hoveredObj) { setEmissive(hoveredObj, false); hoveredObj = null; }
+    tip.style.display = 'none';
+    canvas.style.cursor = 'default';
+  }
+
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+animate();
+</script>
+</body>
+</html>
